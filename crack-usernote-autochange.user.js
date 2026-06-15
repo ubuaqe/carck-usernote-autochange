@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         크랙 채팅모드별 유저노트 자동변경
 // @namespace    http://tampermonkey.net/
-// @version      1.2
-// @description  crack.wrtn.ai 채팅방별로 채팅 모드 4개 유저노트를 저장하고, 채팅 모드 변경 시 자동 적용합니다.
+// @version      1.3
+// @description  crack.wrtn.ai 채팅방별로 채팅 모드 유저노트를 저장하고, 채팅 모드 변경 시 자동 적용합니다.
 // @match        https://crack.wrtn.ai/*
 // @grant        GM_setValue
 // @grant        GM_getValue
@@ -22,6 +22,7 @@
     const LAST_APPLIED_NOTE_KEY = 'crack_last_applied_mode_user_note_v3';
 
     const CHAT_MODES = [
+        { key: 'hyperchat_2_0', label: '하이퍼챗 2.0' },
         { key: 'hyperchat_1_5', label: '하이퍼챗 1.5' },
         { key: 'hyperchat', label: '하이퍼챗' },
         { key: 'prochat_2_5', label: '프로챗 2.5' },
@@ -69,8 +70,8 @@
 
     function getModeNotes() {
         const saved = GM_getValue(getModeNotesKey(), null);
-
         const notes = {};
+
         CHAT_MODES.forEach(mode => {
             notes[mode.key] = {
                 content: '',
@@ -387,9 +388,6 @@
         setTimeout(() => {
             suppressDraftCapture = false;
         }, 0);
-
-        // input/change 이벤트 금지.
-        // 여기서 이벤트를 쏘면 크랙이 자동 표시 동기화를 사용자 수정으로 오해해서 닫기 팝업을 띄움.
     }
 
     function updateUserNoteCounterUI(textarea, content, isExtend) {
@@ -1483,18 +1481,6 @@
 
             rememberLastAppliedNote(chatId, chatMode, note.content, !!note.isExtend);
             scheduleVisibleUserNoteUiSync();
-
-            const confirmed = await fetchCurrentUserNote(chatId).catch(() => null);
-
-            if (confirmed) {
-                console.log('[채팅모드별 유저노트 자동변경] 서버 확인값', {
-                    chatId,
-                    mode: chatMode,
-                    matched: confirmed.content === note.content,
-                    expectedLength: countChars(note.content),
-                    actualLength: countChars(confirmed.content),
-                });
-            }
 
             setStatus(`${getModeLabel(chatMode)} 프리셋을 현재 채팅방 유저노트에 자동 적용했습니다.`);
             showToast(`${getModeLabel(chatMode)} 자동 적용 완료`);
